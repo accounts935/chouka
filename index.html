@@ -52,6 +52,16 @@ body{height:100dvh;display:flex;flex-direction:column;font:600 14px/1.2 "Calibri
     f.title=title;f.setAttribute('allow','fullscreen; clipboard-write');
     host.appendChild(f);
     var d=f.contentDocument;d.open();d.write(html);d.close();
+    // Remove stray escaped newline markers that can appear as visible text.
+    function cleanEscapedNewlines(root){
+      if(!root)return;
+      var w=root.createTreeWalker(root.body||root,NodeFilter.SHOW_TEXT),n,drop=[];
+      while((n=w.nextNode())){
+        if(/^(?:\\[nr]|\\t|\s)+$/.test(n.nodeValue||''))drop.push(n);
+      }
+      drop.forEach(function(x){if(x.parentNode)x.parentNode.removeChild(x)});
+    }
+    cleanEscapedNewlines(d);
     return f;
   }
   function show(w){
@@ -72,6 +82,8 @@ body{height:100dvh;display:flex;flex-direction:column;font:600 14px/1.2 "Calibri
   Object.keys(apps).forEach(function(k){apps[k].btn.onclick=function(){show(k)}});
   var last='pay';try{last=sessionStorage.getItem('chk-view')||'pay'}catch(e){}
   show(last);
+  // Guard the outer page against escaped newline-only text artifacts.
+  (function(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n,drop=[];while((n=w.nextNode())){if(/^(?:\\[nr]|\\t|\s)+$/.test(n.nodeValue||''))drop.push(n)}drop.forEach(function(x){if(x.parentNode)x.parentNode.removeChild(x)})})();
 })();
 </script>
 </body>
